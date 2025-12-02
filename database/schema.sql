@@ -1,0 +1,71 @@
+CREATE DATABASE IF NOT EXISTS isa_system;
+USE isa_system;
+
+CREATE TABLE IF NOT EXISTS admins (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(255) UNIQUE NOT NULL,
+  password VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS callers (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  email VARCHAR(255) UNIQUE NOT NULL,
+  password VARCHAR(255) NOT NULL,
+  timezone VARCHAR(50) DEFAULT 'UTC',
+  status ENUM('active', 'inactive') DEFAULT 'active',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS mailbox_profiles (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(255) UNIQUE NOT NULL,
+  imap_host VARCHAR(255) NOT NULL,
+  imap_port INT NOT NULL,
+  password VARCHAR(255) NOT NULL,
+  ssl BOOLEAN DEFAULT TRUE,
+  caller_id INT NOT NULL,
+  status ENUM('active', 'inactive') DEFAULT 'active',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (caller_id) REFERENCES callers(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS interview_schedules (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  profile_id INT NOT NULL,
+  caller_id INT NULL,
+  candidate_name VARCHAR(255) NOT NULL,
+  interview_time DATETIME NOT NULL,
+  meeting_link TEXT,
+  status ENUM('new', 'assigned', 'completed') DEFAULT 'new',
+  raw_email_id VARCHAR(255) UNIQUE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (profile_id) REFERENCES mailbox_profiles(id) ON DELETE CASCADE,
+  FOREIGN KEY (caller_id) REFERENCES callers(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS caller_availability (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  caller_id INT NOT NULL,
+  date DATE NOT NULL,
+  start_time TIME NOT NULL,
+  end_time TIME NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (caller_id) REFERENCES callers(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS system_logs (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  type ENUM('email_fetch', 'parsing_error', 'assignment_failure', 'login') NOT NULL,
+  message TEXT NOT NULL,
+  data JSON,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+INSERT INTO admins (email, password) VALUES 
+('admin@example.com', '$2a$10$YourHashedPasswordHere');
